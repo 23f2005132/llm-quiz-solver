@@ -97,8 +97,9 @@ async function solveQuiz(initialUrl, email, secret) {
                     let submitUrl = taskInfo.submitUrl;
 
                     // Safety check: if submit URL is same as current URL (or empty), default to /submit
-                    if (!submitUrl || submitUrl === currentUrl || submitUrl.includes(currentUrl)) {
-                        console.log('Submit URL matches current URL or is missing. Defaulting to /submit');
+                    // Also check if submit URL doesn't contain 'submit' keyword (heuristic for this challenge)
+                    if (!submitUrl || submitUrl === currentUrl || currentUrl.includes(submitUrl) || !submitUrl.toLowerCase().includes('submit')) {
+                        console.log('Submit URL matches current URL or looks invalid. Defaulting to /submit');
                         submitUrl = '/submit';
                     }
 

@@ -45,14 +45,24 @@ async function parseTask(instructions) {
         }
 
         // Extract all URLs from instructions (absolute and relative)
-        const urlMatches = instructions.match(/(?:href|src)=["']([^"']+)["']|https?:\/\/[^\s<>"]+/g)
-            .map(match => {
-                // Clean up match to get just the URL
-                if (match.startsWith('href=') || match.startsWith('src=')) {
-                    return match.split(/=["']/)[1].replace(/["']$/, '');
-                }
-                return match;
-            });
+        // Also capture relative paths in text (e.g. /project2/gh-tree.json)
+        const urlRegex = /(?:href|src)=["']([^"']+)["']|https?:\/\/[^\s<>"]+|(?:\s|^)(\/[\w\-\.\/]+\.(?:json|csv|xml|txt|md|png|jpg|jpeg|gif|opus|mp3|wav))/g;
+
+        const urlMatches = [];
+        let match;
+        while ((match = urlRegex.exec(instructions)) !== null) {
+            // Group 1: href/src value
+            // Group 0: http URL (if no group 1)
+            // Group 2: relative path in text
+            let url = match[1] || match[2] || match[0];
+
+            // Clean up
+            url = url.trim();
+            if (url.startsWith('href=') || url.startsWith('src=')) {
+                url = url.split(/=["']/)[1].replace(/["']$/, '');
+            }
+            urlMatches.push(url);
+        }
 
         // Find data sources (all non-submit URLs)
         let dataSources = [];

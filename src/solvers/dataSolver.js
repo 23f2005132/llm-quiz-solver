@@ -13,15 +13,24 @@ async function solve(taskInfo, baseUrl = null) {
 
     // Collect all data sources
     let sources = [];
-    if (taskInfo.dataSources && taskInfo.dataSources.length > 0) {
-        sources = taskInfo.dataSources;
+    if (taskInfo.dataSources) {
+        if (Array.isArray(taskInfo.dataSources)) {
+            sources = taskInfo.dataSources.flat();
+        } else if (typeof taskInfo.dataSources === 'string') {
+            sources = taskInfo.dataSources.split(',').map(s => s.trim());
+        }
     } else if (taskInfo.dataSource) {
-        sources = [taskInfo.dataSource];
+        if (Array.isArray(taskInfo.dataSource)) {
+            sources = taskInfo.dataSource.flat();
+        } else {
+            sources = [taskInfo.dataSource];
+        }
     }
 
     // Download all data
     if (sources.length > 0) {
         for (const url of sources) {
+            if (typeof url !== 'string') continue; // Skip invalid URLs
             try {
                 // Resolve relative URLs against base URL
                 const resolvedUrl = resolveUrl(url, baseUrl);
@@ -51,7 +60,7 @@ async function solve(taskInfo, baseUrl = null) {
     }
 
     // Use LLM to solve with combined data
-    return await llmClient.solveDataTask(combinedData, taskInfo.operation);
+    return await llmClient.solveDataTask(combinedData, taskInfo.operation, taskInfo.email);
 }
 
 /**

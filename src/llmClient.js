@@ -27,7 +27,7 @@ class LLMClient {
     async parseInstructions(instructions) {
         const prompt = `Analyze this quiz task and extract:
 1. Task type (scraping, api, data_processing, analysis, visualization)
-2. Data source URL or file link (if any).
+2. Data source URL(s) or file link(s) (if any). Return as array if multiple.
 3. Required operation (e.g., "sum of value column", "count rows", etc.)
 4. Expected answer format (boolean, number, string, json, base64)
 5. Submit endpoint URL
@@ -58,8 +58,9 @@ Respond in JSON format:
     /**
      * Solve data analysis task
      */
-    async solveDataTask(data, operation) {
+    async solveDataTask(data, operation, email = null) {
         const promptText = `Given this data, ${operation}. 
+${email ? `User email: ${email} (Use this if required for calculations)` : ''}
 Think step-by-step to ensure accuracy.
 Return your response in this JSON format:
 {

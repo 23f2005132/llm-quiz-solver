@@ -56,6 +56,7 @@ async function solveQuiz(initialUrl, email, secret) {
 
                     // Parse task
                     const taskInfo = await parseTask(instructions);
+                    taskInfo.email = email; // Pass email for context (needed for demo2)
 
                     // Add context if retrying
                     if (retryCount > 0) {

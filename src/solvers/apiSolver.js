@@ -4,7 +4,7 @@ const llmClient = require('../llmClient');
 /**
  * Solve API data sourcing tasks
  */
-async function solve(taskInfo) {
+async function solve(taskInfo, baseUrl = null) {
     console.log('API solver activated');
 
     if (!taskInfo.dataSource) {
@@ -16,6 +16,17 @@ async function solve(taskInfo) {
         if (Array.isArray(targetUrl)) {
             targetUrl = targetUrl[0];
         }
+
+        // Resolve relative URL
+        if (baseUrl && targetUrl && !targetUrl.startsWith('http')) {
+            try {
+                targetUrl = new URL(targetUrl, baseUrl).href;
+                console.log(`Resolved relative API URL: ${taskInfo.dataSource} -> ${targetUrl}`);
+            } catch (e) {
+                console.warn('Failed to resolve relative API URL:', e.message);
+            }
+        }
+
         console.log('Fetching from API:', targetUrl);
 
         // Make API request

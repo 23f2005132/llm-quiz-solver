@@ -77,7 +77,7 @@ async function solveQuiz(initialUrl, email, secret) {
                             answer = await scrapingSolver.solve(taskInfo, context, currentUrl);
                             break;
                         case 'api':
-                            answer = await apiSolver.solve(taskInfo);
+                            answer = await apiSolver.solve(taskInfo, currentUrl);
                             break;
                         case 'data_processing':
                         case 'analysis':

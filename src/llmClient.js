@@ -60,7 +60,7 @@ Respond in JSON format:
      */
     async solveDataTask(data, operation, email = null) {
         const promptText = `Given this data, ${operation}. 
-${email ? `User email: ${email} (Use this if required for calculations)` : ''}
+${email ? `User email: ${email} (Only use this if the task explicitly asks for email-based calculations)` : ''}
 Think step-by-step to ensure accuracy.
 Return your response in this JSON format:
 {

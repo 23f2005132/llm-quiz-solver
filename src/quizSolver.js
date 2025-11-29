@@ -94,7 +94,15 @@ async function solveQuiz(initialUrl, email, secret) {
                     console.log('Answer generated:', answer);
 
                     // Submit answer
-                    const result = await submitAnswer(taskInfo.submitUrl, email, secret, currentUrl, answer);
+                    let submitUrl = taskInfo.submitUrl;
+
+                    // Safety check: if submit URL is same as current URL (or empty), default to /submit
+                    if (!submitUrl || submitUrl === currentUrl || submitUrl.includes(currentUrl)) {
+                        console.log('Submit URL matches current URL or is missing. Defaulting to /submit');
+                        submitUrl = '/submit';
+                    }
+
+                    const result = await submitAnswer(submitUrl, email, secret, currentUrl, answer);
                     console.log('Submission result:', result);
 
                     if (result.correct) {

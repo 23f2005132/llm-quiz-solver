@@ -27,7 +27,7 @@ class LLMClient {
     async parseInstructions(instructions) {
         const prompt = `Analyze this quiz task and extract:
 1. Task type (scraping, api, data_processing, analysis, visualization)
-2. Data source URL or file link (if any)
+2. Data source URL or file link (if any). Prioritize audio/image/video sources if present over generic CSVs.
 3. Required operation (e.g., "sum of value column", "count rows", etc.)
 4. Expected answer format (boolean, number, string, json, base64)
 5. Submit endpoint URL
@@ -59,14 +59,34 @@ Respond in JSON format:
      * Solve data analysis task
      */
     async solveDataTask(data, operation) {
-        const prompt = `Given this data, ${operation}. 
-Provide ONLY the final answer, no explanation.
+        const promptText = `Given this data, ${operation}. 
+Provide ONLY the final answer, no explanation.`;
 
-Data:
-${JSON.stringify(data, null, 2)}`;
+        try {
+            let parts = [];
 
-        const response = await this.generate(prompt);
-        return this.parseAnswer(response);
+            // Handle binary data (audio/image)
+            if (data && data.mimeType && data.data) {
+                parts.push(promptText);
+                parts.push({
+                    inlineData: {
+                        mimeType: data.mimeType,
+                        data: data.data
+                    }
+                });
+            } else {
+                // Handle text/JSON data
+                const dataStr = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+                parts.push(`${promptText}\n\nData:\n${dataStr}`);
+            }
+
+            const result = await this.model.generateContent(parts);
+            const response = await result.response;
+            return this.parseAnswer(response.text());
+        } catch (error) {
+            console.error('LLM solveDataTask error:', error);
+            throw error;
+        }
     }
 
     /**

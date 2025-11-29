@@ -90,6 +90,15 @@ async function downloadData(url) {
             return JSON.parse(response.data.toString());
         }
 
+        // Handle Audio files
+        if (contentType && contentType.startsWith('audio/') || url.match(/\.(mp3|wav|ogg|opus|m4a)$/i)) {
+            console.log('Processing audio file...');
+            return {
+                mimeType: contentType || 'audio/mp3', // Default to mp3 if unknown, but usually axios gets it
+                data: response.data.toString('base64')
+            };
+        }
+
         // Handle CSV/text
         return response.data.toString();
 

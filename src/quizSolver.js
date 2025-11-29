@@ -66,7 +66,7 @@ async function solveQuiz(initialUrl, email, secret) {
                     let answer;
                     switch (taskInfo.taskType) {
                         case 'scraping':
-                            answer = await scrapingSolver.solve(taskInfo, context);
+                            answer = await scrapingSolver.solve(taskInfo, context, currentUrl);
                             break;
                         case 'api':
                             answer = await apiSolver.solve(taskInfo);

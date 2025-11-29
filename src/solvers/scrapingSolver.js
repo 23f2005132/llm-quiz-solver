@@ -4,18 +4,29 @@ const llmClient = require('../llmClient');
 /**
  * Solve web scraping tasks
  */
-async function solve(taskInfo, context) {
+async function solve(taskInfo, context, baseUrl) {
     console.log('Scraping solver activated');
 
     if (!taskInfo.dataSource) {
         throw new Error('No data source URL provided for scraping');
     }
 
+    // Resolve relative URL
+    let targetUrl = taskInfo.dataSource;
+    if (baseUrl && !targetUrl.startsWith('http')) {
+        try {
+            targetUrl = new URL(targetUrl, baseUrl).href;
+            console.log(`Resolved relative URL: ${taskInfo.dataSource} -> ${targetUrl}`);
+        } catch (e) {
+            console.warn('Failed to resolve relative URL:', e.message);
+        }
+    }
+
     const page = await context.newPage();
 
     try {
-        console.log('Navigating to:', taskInfo.dataSource);
-        await page.goto(taskInfo.dataSource, {
+        console.log('Navigating to:', targetUrl);
+        await page.goto(targetUrl, {
             waitUntil: 'networkidle',
             timeout: 30000
         });

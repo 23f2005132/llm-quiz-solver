@@ -69,7 +69,7 @@ async function parseTask(instructions) {
             dataSources: dataSources, // New array field
             operation: instructions,
             answerFormat: 'number',
-            submitUrl: submitUrl || 'https://example.com/submit' // Fallback to prevent crashes
+            submitUrl: submitUrl || '/submit' // Fallback to relative /submit
         };
     }
 }
@@ -106,8 +106,9 @@ function extractSubmitUrl(instructions, urlMatches = null) {
         return cleanUrl(postMatch[1]);
     }
 
-    // Default to last URL found (often the submit endpoint)
-    return cleanUrl(urlMatches[urlMatches.length - 1]);
+    // Default to '/submit' (relative) if no specific submit URL found
+    // This allows quizSolver to resolve it against the current URL
+    return '/submit';
 }
 
 /**

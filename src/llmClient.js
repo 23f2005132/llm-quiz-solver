@@ -60,7 +60,12 @@ Respond in JSON format:
      */
     async solveDataTask(data, operation) {
         const promptText = `Given this data, ${operation}. 
-Provide ONLY the final answer, no explanation.`;
+Think step-by-step to ensure accuracy.
+Return your response in this JSON format:
+{
+  "reasoning": "Step-by-step analysis...",
+  "answer": "Final answer here"
+}`;
 
         try {
             let parts = [];
@@ -93,21 +98,25 @@ Provide ONLY the final answer, no explanation.`;
      * Extract answer from LLM response
      */
     parseAnswer(response) {
-        // Try to parse as number
-        const num = parseFloat(response.trim());
-        if (!isNaN(num)) return num;
+        let text = response.trim();
 
-        // Try to parse as boolean
-        const lower = response.trim().toLowerCase();
-        if (lower === 'true') return true;
-        if (lower === 'false') return false;
+        // Remove markdown code blocks if present
+        text = text.replace(/^```json\s*/, '').replace(/\s*```$/, '');
 
-        // Try to parse as JSON
         try {
-            return JSON.parse(response.trim());
+            // Try to parse as JSON
+            const json = JSON.parse(text);
+
+            // If it has an 'answer' field, return that
+            if (json.answer !== undefined) {
+                return json.answer;
+            }
+
+            return json;
         } catch {
-            // Return as string
-            return response.trim();
+            // If not JSON, try to extract answer if it looks like "Answer: ..."
+            // Or just return the text
+            return text;
         }
     }
 

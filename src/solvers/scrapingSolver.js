@@ -13,6 +13,9 @@ async function solve(taskInfo, context, baseUrl) {
 
     // Resolve relative URL
     let targetUrl = taskInfo.dataSource;
+    if (Array.isArray(targetUrl)) {
+        targetUrl = targetUrl[0];
+    }
     if (baseUrl && !targetUrl.startsWith('http')) {
         try {
             targetUrl = new URL(targetUrl, baseUrl).href;

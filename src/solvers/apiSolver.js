@@ -12,10 +12,14 @@ async function solve(taskInfo) {
     }
 
     try {
-        console.log('Fetching from API:', taskInfo.dataSource);
+        let targetUrl = taskInfo.dataSource;
+        if (Array.isArray(targetUrl)) {
+            targetUrl = targetUrl[0];
+        }
+        console.log('Fetching from API:', targetUrl);
 
         // Make API request
-        const response = await axios.get(taskInfo.dataSource, {
+        const response = await axios.get(targetUrl, {
             timeout: 30000,
             headers: {
                 'Accept': 'application/json',

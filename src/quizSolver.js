@@ -35,6 +35,7 @@ async function solveQuiz(initialUrl, email, secret) {
             const questionStartTime = Date.now();
             let questionSolved = false;
             let retryCount = 0;
+            let lastError = null;
 
             console.log(`\n--- New Question: ${currentUrl} ---`);
 
@@ -60,6 +61,12 @@ async function solveQuiz(initialUrl, email, secret) {
                     if (retryCount > 0) {
                         taskInfo.previousAttemptFailed = true;
                         taskInfo.retryCount = retryCount;
+                        // Add previous error if available (need to track it)
+                        if (lastError) {
+                            taskInfo.previousError = lastError;
+                            // Append error to operation instructions for LLM visibility
+                            taskInfo.operation += `\n\nPREVIOUS ATTEMPT FAILED. ERROR: ${lastError}. PLEASE ADJUST YOUR APPROACH.`;
+                        }
                     }
 
                     // Solve based on task type
@@ -101,6 +108,7 @@ async function solveQuiz(initialUrl, email, secret) {
                         const timeElapsed = Date.now() - questionStartTime;
                         if (timeElapsed < TIMEOUT - 30000) { // If > 30s remaining
                             console.log('Retrying question...');
+                            lastError = `Previous answer was incorrect. Reason: ${result.reason}`;
                             retryCount++;
                             // Small delay before retry
                             await new Promise(r => setTimeout(r, 2000));
@@ -119,6 +127,7 @@ async function solveQuiz(initialUrl, email, secret) {
                     const timeElapsed = Date.now() - questionStartTime;
                     if (timeElapsed < TIMEOUT - 30000) { // If > 30s remaining
                         console.log('Error encountered, but time remaining. Retrying...');
+                        lastError = `Previous attempt failed with error: ${error.message}`;
                         retryCount++;
                         consecutiveFailures++;
 

@@ -69,20 +69,31 @@ Return your response in this JSON format:
 
         try {
             let parts = [];
+            parts.push(promptText);
 
-            // Handle binary data (audio/image)
-            if (data && data.mimeType && data.data) {
-                parts.push(promptText);
-                parts.push({
-                    inlineData: {
-                        mimeType: data.mimeType,
-                        data: data.data
+            // Normalize data to array
+            const dataItems = Array.isArray(data) ? data : [data];
+
+            for (const item of dataItems) {
+                if (item && item.mimeType && item.data) {
+                    // Binary data (audio/image) or pre-formatted text data
+                    if (item.mimeType === 'text/plain') {
+                        parts.push(`\nData:\n${item.data}`);
+                    } else {
+                        parts.push({
+                            inlineData: {
+                                mimeType: item.mimeType,
+                                data: item.data
+                            }
+                        });
                     }
-                });
-            } else {
-                // Handle text/JSON data
-                const dataStr = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-                parts.push(`${promptText}\n\nData:\n${dataStr}`);
+                } else if (typeof item === 'string') {
+                    // Raw string data
+                    parts.push(`\nData:\n${item}`);
+                } else {
+                    // JSON object
+                    parts.push(`\nData:\n${JSON.stringify(item, null, 2)}`);
+                }
             }
 
             const result = await this.model.generateContent(parts);

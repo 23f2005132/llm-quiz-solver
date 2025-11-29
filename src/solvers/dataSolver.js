@@ -9,20 +9,49 @@ const llmClient = require('../llmClient');
 async function solve(taskInfo, baseUrl = null) {
     console.log('Data solver activated');
 
-    let data;
+    let combinedData = [];
 
-    // Download data if source provided
-    if (taskInfo.dataSource) {
-        // Resolve relative URLs against base URL
-        const resolvedUrl = resolveUrl(taskInfo.dataSource, baseUrl);
-        data = await downloadData(resolvedUrl);
-    } else {
-        // Data might be embedded in instructions
-        data = taskInfo.operation;
+    // Collect all data sources
+    let sources = [];
+    if (taskInfo.dataSources && taskInfo.dataSources.length > 0) {
+        sources = taskInfo.dataSources;
+    } else if (taskInfo.dataSource) {
+        sources = [taskInfo.dataSource];
     }
 
-    // Use LLM to solve
-    return await llmClient.solveDataTask(data, taskInfo.operation);
+    // Download all data
+    if (sources.length > 0) {
+        for (const url of sources) {
+            try {
+                // Resolve relative URLs against base URL
+                const resolvedUrl = resolveUrl(url, baseUrl);
+                const data = await downloadData(resolvedUrl);
+
+                // Add to combined data
+                if (data.mimeType) {
+                    // Binary data (audio/image)
+                    combinedData.push(data);
+                } else {
+                    // Text/JSON data
+                    combinedData.push({
+                        mimeType: 'text/plain',
+                        data: typeof data === 'string' ? data : JSON.stringify(data)
+                    });
+                }
+            } catch (e) {
+                console.warn(`Failed to download data from ${url}:`, e.message);
+            }
+        }
+    } else {
+        // Data might be embedded in instructions
+        combinedData.push({
+            mimeType: 'text/plain',
+            data: taskInfo.operation
+        });
+    }
+
+    // Use LLM to solve with combined data
+    return await llmClient.solveDataTask(combinedData, taskInfo.operation);
 }
 
 /**

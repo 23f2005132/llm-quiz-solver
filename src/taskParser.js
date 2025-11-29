@@ -47,10 +47,10 @@ async function parseTask(instructions) {
         // Extract all URLs from instructions
         const urlMatches = instructions.match(/https?:\/\/[^\s<>"]+/g);
 
-        // Find data source (first non-submit URL)
-        let dataSource = null;
+        // Find data sources (all non-submit URLs)
+        let dataSources = [];
         if (urlMatches && urlMatches.length > 0) {
-            dataSource = urlMatches.find(url => !url.includes('submit')) || null;
+            dataSources = urlMatches.filter(url => !url.includes('submit'));
         }
 
         // Extract submit URL
@@ -58,7 +58,8 @@ async function parseTask(instructions) {
 
         return {
             taskType,
-            dataSource,
+            dataSource: dataSources.length > 0 ? dataSources[0] : null, // Keep for backward compatibility
+            dataSources: dataSources, // New array field
             operation: instructions,
             answerFormat: 'number',
             submitUrl: submitUrl || 'https://example.com/submit' // Fallback to prevent crashes

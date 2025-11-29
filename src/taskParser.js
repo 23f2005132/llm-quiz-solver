@@ -44,8 +44,15 @@ async function parseTask(instructions) {
             taskType = 'data_processing';
         }
 
-        // Extract all URLs from instructions
-        const urlMatches = instructions.match(/https?:\/\/[^\s<>"]+/g);
+        // Extract all URLs from instructions (absolute and relative)
+        const urlMatches = instructions.match(/(?:href|src)=["']([^"']+)["']|https?:\/\/[^\s<>"]+/g)
+            .map(match => {
+                // Clean up match to get just the URL
+                if (match.startsWith('href=') || match.startsWith('src=')) {
+                    return match.split(/=["']/)[1].replace(/["']$/, '');
+                }
+                return match;
+            });
 
         // Find data sources (all non-submit URLs)
         let dataSources = [];

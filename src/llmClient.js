@@ -27,7 +27,7 @@ class LLMClient {
     async parseInstructions(instructions) {
         const prompt = `Analyze this quiz task and extract:
 1. Task type (scraping, api, data_processing, analysis, visualization)
-2. Data source URL or file link (if any). Prioritize audio/image/video sources if present over generic CSVs.
+2. Data source URL or file link (if any).
 3. Required operation (e.g., "sum of value column", "count rows", etc.)
 4. Expected answer format (boolean, number, string, json, base64)
 5. Submit endpoint URL

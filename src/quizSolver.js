@@ -198,6 +198,17 @@ async function extractInstructions(context, url) {
  */
 async function submitAnswer(submitUrl, email, secret, quizUrl, answer) {
     try {
+        // Resolve relative submit URL
+        let targetUrl = submitUrl;
+        if (quizUrl && !targetUrl.startsWith('http')) {
+            try {
+                targetUrl = new URL(targetUrl, quizUrl).href;
+                console.log(`Resolved relative submit URL: ${submitUrl} -> ${targetUrl}`);
+            } catch (e) {
+                console.warn('Failed to resolve relative submit URL:', e.message);
+            }
+        }
+
         const payload = {
             email,
             secret,
@@ -205,10 +216,10 @@ async function submitAnswer(submitUrl, email, secret, quizUrl, answer) {
             answer
         };
 
-        console.log('Submitting to:', submitUrl);
+        console.log('Submitting to:', targetUrl);
         console.log('Payload:', JSON.stringify(payload, null, 2));
 
-        const response = await axios.post(submitUrl, payload, {
+        const response = await axios.post(targetUrl, payload, {
             headers: { 'Content-Type': 'application/json' },
             timeout: 30000
         });

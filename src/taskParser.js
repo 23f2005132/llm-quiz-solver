@@ -109,10 +109,16 @@ function cleanUrl(url) {
     if (!url) return null;
 
     // Remove trailing punctuation, quotes, and HTML tags
-    return url
+    let cleaned = url
         .replace(/[.,;:!?)]+$/, '')
         .replace(/["'<>]+/g, '')
         .trim();
+
+    // Remove explanatory text often added by LLM (e.g., "(relative to...)")
+    // Matches " (..." or " [..." at the end
+    cleaned = cleaned.replace(/\s+[\(\[].*?[\)\]]$/, '');
+
+    return cleaned;
 }
 
 module.exports = { parseTask };

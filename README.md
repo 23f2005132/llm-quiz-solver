@@ -1,3 +1,12 @@
+---
+title: LLM Quiz Solver
+emoji: 🤖
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+pinned: false
+---
+
 # LLM Analysis Quiz Solver
 
 Automated quiz-solving system that uses LLMs (Google Gemini) to handle data sourcing, preparation, analysis, and visualization tasks.

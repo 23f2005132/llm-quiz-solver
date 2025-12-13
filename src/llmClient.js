@@ -3,26 +3,34 @@ const axios = require('axios');
 class LLMClient {
     constructor() {
         this.token = process.env.AIPIPE_TOKEN;
-        this.baseUrl = "https://aipipe.org/geminiv1beta/models";
-        this.modelName = "gemini-1.5-flash";
+        this.baseUrl = "https://aipipe.org/openrouter/v1/chat/completions";
+        this.modelName = "openai/gpt-4.1-nano"; // AIPipe OpenRouter supported model
     }
 
-    async _callApi(payload) {
+    async _callApi(messages) {
         if (!this.token) {
             throw new Error('AIPIPE_TOKEN not found in environment variables');
         }
 
-        const url = `${this.baseUrl}/${this.modelName}:generateContent`;
+        const payload = {
+            model: this.modelName,
+            messages: messages
+        };
 
         try {
-            const response = await axios.post(url, payload, {
+            const response = await axios.post(this.baseUrl, payload, {
                 headers: {
                     'Authorization': `Bearer ${this.token}`,
                     'Content-Type': 'application/json'
                 },
-                timeout: 30000
+                timeout: 60000 // 60s timeout for longer responses
             });
-            return response.data;
+
+            // Extract text from OpenAI-style response
+            if (response.data.choices && response.data.choices[0] && response.data.choices[0].message) {
+                return response.data.choices[0].message.content;
+            }
+            return '';
         } catch (error) {
             console.error('AIPipe API error:', error.response ? error.response.data : error.message);
             throw error;
@@ -35,18 +43,13 @@ class LLMClient {
     async generate(prompt, context = '') {
         const fullPrompt = context ? `${context}\n\n${prompt}` : prompt;
 
-        const payload = {
-            contents: [{
-                parts: [{ text: fullPrompt }]
-            }]
-        };
+        const messages = [{
+            role: "user",
+            content: fullPrompt
+        }];
 
         try {
-            const data = await this._callApi(payload);
-            if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-                return data.candidates[0].content.parts.map(p => p.text).join('');
-            }
-            return '';
+            return await this._callApi(messages);
         } catch (error) {
             console.error('Generation failed:', error.message);
             throw error;
@@ -105,43 +108,33 @@ Return your response in this JSON format:
 }`;
 
         try {
-            let parts = [];
-            parts.push({ text: promptText });
-
             // Normalize data to array
             const dataItems = Array.isArray(data) ? data : [data];
 
+            // Build content string (OpenRouter doesn't support multimodal in the same way)
+            let contentParts = [promptText];
+
             for (const item of dataItems) {
                 if (item && item.mimeType && item.data) {
-                    // Binary data (audio/image)
-                    parts.push({
-                        inlineData: {
-                            mimeType: item.mimeType,
-                            data: item.data
-                        }
-                    });
+                    // For now, skip binary data or note it
+                    if (item.mimeType.startsWith('text/')) {
+                        contentParts.push(`\nData:\n${item.data}`);
+                    } else {
+                        contentParts.push(`\n[Binary data of type ${item.mimeType} - skipped]`);
+                    }
                 } else if (typeof item === 'string') {
-                    // Raw string data
-                    parts.push({ text: `\nData:\n${item}` });
+                    contentParts.push(`\nData:\n${item}`);
                 } else {
-                    // JSON object
-                    parts.push({ text: `\nData:\n${JSON.stringify(item, null, 2)}` });
+                    contentParts.push(`\nData:\n${JSON.stringify(item, null, 2)}`);
                 }
             }
 
-            const payload = {
-                contents: [{
-                    parts: parts
-                }]
-            };
+            const messages = [{
+                role: "user",
+                content: contentParts.join('\n')
+            }];
 
-            const dataResponse = await this._callApi(payload);
-
-            let textResponse = '';
-            if (dataResponse.candidates && dataResponse.candidates[0] && dataResponse.candidates[0].content) {
-                textResponse = dataResponse.candidates[0].content.parts.map(p => p.text).join('');
-            }
-
+            const textResponse = await this._callApi(messages);
             return this.parseAnswer(textResponse);
         } catch (error) {
             console.error('LLM solveDataTask error:', error);

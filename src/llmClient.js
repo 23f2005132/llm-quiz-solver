@@ -137,12 +137,15 @@ Respond in JSON format:
 ${email ? `User email: ${email} (IMPORTANT: Only use this email for tasks that specifically ask to derive a key or value from the email. Do NOT use it as a data source or cutoff unless explicitly instructed.)` : ''}
 Think step-by-step to ensure accuracy.
 
-CRITICAL: The "answer" field must contain ONLY the exact value requested - no quotes, no markdown, no HTML, no explanatory text. If the task asks for a path like "/project2/data.md", return exactly that string, nothing more.
+CRITICAL INSTRUCTIONS FOR THE "answer" FIELD:
+1. If the task explicitly requires a JSON structure (e.g., {chart_type, reason} or [{customer_id, total}]), put that EXACT JSON structure in the "answer" field.
+2. If the task asks for a simple value (string, number, boolean, path), put ONLY that exact value - no quotes, no markdown, no HTML.
+3. NO markdown formatting, code blocks, or explanatory text around the answer.
 
 Return your response in this JSON format:
 {
   "reasoning": "Step-by-step analysis...",
-  "answer": "Exact value only - no formatting, no quotes, no wrappers"
+  "answer": <exact value or JSON structure required by the task>
 }`;
 
         try {

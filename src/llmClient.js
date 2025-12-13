@@ -101,10 +101,13 @@ Respond in JSON format:
         const promptText = `Given this data, ${operation}. 
 ${email ? `User email: ${email} (IMPORTANT: Only use this email for tasks that specifically ask to derive a key or value from the email. Do NOT use it as a data source or cutoff unless explicitly instructed.)` : ''}
 Think step-by-step to ensure accuracy.
+
+CRITICAL: The "answer" field must contain ONLY the exact value requested - no quotes, no markdown, no HTML, no explanatory text. If the task asks for a path like "/project2/data.md", return exactly that string, nothing more.
+
 Return your response in this JSON format:
 {
   "reasoning": "Step-by-step analysis...",
-  "answer": "Final answer here (ensure content is valid JSON string, escape internal quotes, NO markdown formatting)"
+  "answer": "Exact value only - no formatting, no quotes, no wrappers"
 }`;
 
         try {
@@ -155,11 +158,25 @@ Return your response in this JSON format:
             const json = JSON.parse(text);
 
             if (json.answer !== undefined) {
-                // Clean up string answer if it contains markdown code blocks
-                if (typeof json.answer === 'string') {
-                    return json.answer.replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '').trim();
+                let answer = json.answer;
+
+                // Clean up string answer if it contains formatting
+                if (typeof answer === 'string') {
+                    // Remove markdown code blocks
+                    answer = answer.replace(/^```[a-zA-Z]*\s*/, '').replace(/\s*```$/, '');
+
+                    // Remove markdown links: [text](url) -> url
+                    answer = answer.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$2');
+
+                    // Remove HTML tags
+                    answer = answer.replace(/<[^>]+>/g, '');
+
+                    // Remove surrounding quotes if present (but preserve internal quotes)
+                    answer = answer.replace(/^["'](.*)["']$/, '$1');
+
+                    return answer.trim();
                 }
-                return json.answer;
+                return answer;
             }
 
             return json;

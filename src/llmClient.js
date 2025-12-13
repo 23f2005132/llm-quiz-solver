@@ -1,13 +1,10 @@
-
 const axios = require('axios');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 class LLMClient {
     constructor() {
         this.token = process.env.AIPIPE_TOKEN;
-        this.apiKey = process.env.GEMINI_API_KEY; // Keep as backup if we switch logic
         this.baseUrl = "https://aipipe.org/geminiv1beta/models";
-        this.modelName = "gemini-1.5-flash"; // AIPipe supports this
+        this.modelName = "gemini-1.5-flash";
     }
 
     async _callApi(payload) {
@@ -23,7 +20,7 @@ class LLMClient {
                     'Authorization': `Bearer ${this.token}`,
                     'Content-Type': 'application/json'
                 },
-                timeout: 30000 // 30s timeout
+                timeout: 30000
             });
             return response.data;
         } catch (error) {
@@ -46,7 +43,6 @@ class LLMClient {
 
         try {
             const data = await this._callApi(payload);
-            // Extract text from Gemini response structure
             if (data.candidates && data.candidates[0] && data.candidates[0].content) {
                 return data.candidates[0].content.parts.map(p => p.text).join('');
             }
@@ -117,7 +113,7 @@ Return your response in this JSON format:
 
             for (const item of dataItems) {
                 if (item && item.mimeType && item.data) {
-                    // Binary data (audio/image) or pre-formatted text data
+                    // Binary data (audio/image)
                     parts.push({
                         inlineData: {
                             mimeType: item.mimeType,
@@ -141,12 +137,12 @@ Return your response in this JSON format:
 
             const dataResponse = await this._callApi(payload);
 
-            let textReponse = '';
+            let textResponse = '';
             if (dataResponse.candidates && dataResponse.candidates[0] && dataResponse.candidates[0].content) {
-                textReponse = dataResponse.candidates[0].content.parts.map(p => p.text).join('');
+                textResponse = dataResponse.candidates[0].content.parts.map(p => p.text).join('');
             }
 
-            return this.parseAnswer(textReponse);
+            return this.parseAnswer(textResponse);
         } catch (error) {
             console.error('LLM solveDataTask error:', error);
             throw error;
@@ -159,14 +155,12 @@ Return your response in this JSON format:
     parseAnswer(response) {
         let text = response.trim();
 
-        // Remove markdown code blocks if present (json or generic)
+        // Remove markdown code blocks if present
         text = text.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
 
         try {
-            // Try to parse as JSON
             const json = JSON.parse(text);
 
-            // If it has an 'answer' field, return that
             if (json.answer !== undefined) {
                 // Clean up string answer if it contains markdown code blocks
                 if (typeof json.answer === 'string') {
@@ -177,8 +171,6 @@ Return your response in this JSON format:
 
             return json;
         } catch {
-            // If not JSON, try to extract answer if it looks like "Answer: ..."
-            // Or just return the text
             return text;
         }
     }

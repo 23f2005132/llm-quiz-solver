@@ -3,7 +3,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 class LLMClient {
     constructor() {
         this.genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-        this.model = this.genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+        this.model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
     }
 
     /**
@@ -60,7 +60,7 @@ Respond in JSON format:
      */
     async solveDataTask(data, operation, email = null) {
         const promptText = `Given this data, ${operation}. 
-${email ? `User email: ${email} (Only use this if the task explicitly asks for email-based calculations)` : ''}
+${email ? `User email: ${email} (IMPORTANT: Only use this email for tasks that specifically ask to derive a key or value from the email. Do NOT use it as a data source or cutoff unless explicitly instructed.)` : ''}
 Think step-by-step to ensure accuracy.
 Return your response in this JSON format:
 {

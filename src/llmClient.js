@@ -37,6 +37,41 @@ class LLMClient {
         }
     }
 
+    async _callGeminiApi(parts) {
+        if (!this.token) {
+            throw new Error('AIPIPE_TOKEN not found in environment variables');
+        }
+
+        const payload = {
+            contents: [{
+                parts: parts
+            }]
+        };
+
+        try {
+            const response = await axios.post(
+                "https://aipipe.org/geminiv1beta/models/gemini-1.5-flash:generateContent",
+                payload,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${this.token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    timeout: 60000
+                }
+            );
+
+            // Extract text from Gemini response
+            if (response.data.candidates && response.data.candidates[0] && response.data.candidates[0].content) {
+                return response.data.candidates[0].content.parts.map(p => p.text).join('');
+            }
+            return '';
+        } catch (error) {
+            console.error('Gemini API error:', error.response ? error.response.data : error.message);
+            throw error;
+        }
+    }
+
     /**
      * Generate response from LLM
      */
@@ -114,31 +149,59 @@ Return your response in this JSON format:
             // Normalize data to array
             const dataItems = Array.isArray(data) ? data : [data];
 
-            // Build content string (OpenRouter doesn't support multimodal in the same way)
-            let contentParts = [promptText];
+            // Check if we have audio/image data
+            const hasMultimodal = dataItems.some(item =>
+                item && item.mimeType && item.data &&
+                (item.mimeType.startsWith('audio/') || item.mimeType.startsWith('image/'))
+            );
 
-            for (const item of dataItems) {
-                if (item && item.mimeType && item.data) {
-                    // For now, skip binary data or note it
-                    if (item.mimeType.startsWith('text/')) {
-                        contentParts.push(`\nData:\n${item.data}`);
-                    } else {
-                        contentParts.push(`\n[Binary data of type ${item.mimeType} - skipped]`);
+            if (hasMultimodal) {
+                // Use Gemini for audio/image tasks
+                console.log('Detected audio/image data, using Gemini API');
+                let parts = [{ text: promptText }];
+
+                for (const item of dataItems) {
+                    if (item && item.mimeType && item.data) {
+                        parts.push({
+                            inlineData: {
+                                mimeType: item.mimeType,
+                                data: item.data
+                            }
+                        });
+                    } else if (typeof item === 'string') {
+                        parts.push({ text: `\nData:\n${item}` });
+                    } else if (item) {
+                        parts.push({ text: `\nData:\n${JSON.stringify(item, null, 2)}` });
                     }
-                } else if (typeof item === 'string') {
-                    contentParts.push(`\nData:\n${item}`);
-                } else {
-                    contentParts.push(`\nData:\n${JSON.stringify(item, null, 2)}`);
                 }
+
+                const textResponse = await this._callGeminiApi(parts);
+                return this.parseAnswer(textResponse);
+            } else {
+                // Use GPT for text-only tasks
+                console.log('Text-only data, using GPT API');
+                let contentParts = [promptText];
+
+                for (const item of dataItems) {
+                    if (item && item.mimeType && item.data) {
+                        if (item.mimeType.startsWith('text/')) {
+                            contentParts.push(`\nData:\n${item.data}`);
+                        }
+                    } else if (typeof item === 'string') {
+                        contentParts.push(`\nData:\n${item}`);
+                    } else if (item) {
+                        contentParts.push(`\nData:\n${JSON.stringify(item, null, 2)}`);
+                    }
+                }
+
+                const messages = [{
+                    role: "user",
+                    content: contentParts.join('\n')
+                }];
+
+                const textResponse = await this._callApi(messages);
+                return this.parseAnswer(textResponse);
             }
-
-            const messages = [{
-                role: "user",
-                content: contentParts.join('\n')
-            }];
-
-            const textResponse = await this._callApi(messages);
-            return this.parseAnswer(textResponse);
         } catch (error) {
             console.error('LLM solveDataTask error:', error);
             throw error;
